@@ -9,7 +9,6 @@
   try { unlocked = localStorage.getItem('pcapp_gate') === 'ok'; } catch (e) {}
   if (unlocked) return;
 
-  document.documentElement.style.background = '#eef2f9';
   var gate = document.createElement('div');
   gate.id = 'gate';
   gate.innerHTML =
