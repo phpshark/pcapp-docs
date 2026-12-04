@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>开发计划 · PCAPP</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-nav"><a href="index.html" class="">企划总览</a><a href="rules.html" class="">规章制度</a><a href="prd.html" class="">PRD</a><a href="devplan.html" class="on">开发计划</a><a href="audit.html" class="">审计报告</a><a href="checklist.html" class="">上线前检查清单</a><a href="todo.html" class="">TODO</a></header>
+<div class="layout">
+<aside>
+<h1>开发计划</h1>
+<div class="sub">工程蓝图 v1.0 · 2026-12-04</div>
+<nav>
+<a href="#d1">1. 数据库设计</a>
+<a href="#d2">2. API 清单</a>
+<a href="#d3">3. 开发排期</a>
+<a href="#d4">4. 技术约定</a>
+<a href="#d5">5. 风险与依赖</a>
+</nav>
+</aside>
+<main>
+
+<h2 id="d1">1. 数据库设计（ER 要点）</h2>
+<pre>users(用户) ──1:N── orders ──N:1── vendors(佳丽)
+   │                  │                 │
+   │                  └── N:1 ── teams(团队)
+   │                                    │
+   └──1:1── wallets ──1:N── ledger_entries（复式流水）
+              │
+              └── 保证金/余额券 独立科目</pre>
+<table>
+<tr><th>表</th><th>关键字段</th><th>说明</th></tr>
+<tr><td>users</td><td>phone, device_fp, city_id, district_id, age_verified_at, invite_user_id, status</td><td>设备指纹防一机多号</td></tr>
+<tr><td>vendors</td><td>team_id, user_id, stage_name, district_id, geo_blur(商圈质心), verified_at, guarantee_balance, status</td><td>精确位置不出库</td></tr>
+<tr><td>vendor_services</td><td>name, price, kind(once/keep), keep_exclusive_premium</td><td>SKU：按次/包养/独占</td></tr>
+<tr><td>vendor_schedule</td><td>date, state(可接/忙碌/暂停)</td><td>档期</td></tr>
+<tr><td>verification_videos</td><td>token(随机口令), video_url, status, expires_at</td><td>6 个月有效期</td></tr>
+<tr><td>orders</td><td>service_id, kind(once/keep/exclusive), amount, state, appointment_at, auto_confirm_at, venue_type, venue_hotel(名称+门牌号)</td><td>状态机见 PRD §3.4；交易地点必填</td></tr>
+<tr><td>payments</td><td>channel(easypay/usdt/acceptor), rate_lock, locked_until, tx_hash, confirmations, callback_payload</td><td>三通道统一表</td></tr>
+<tr><td>acceptors</td><td>guarantee_balance, rate, max_per_txn(¥20,000), status</td><td>承兑商</td></tr>
+<tr><td>teams</td><td>guarantee_balance, commission_rate(15%)</td><td>团队</td></tr>
+<tr><td>wallets</td><td>owner_type, balance, frozen, voucher_balance, guarantee</td><td>冻结用于担保/纠纷</td></tr>
+<tr><td>ledger_entries</td><td>order_id, type(担保入账/分账/提现/扣罚/返佣/垫付), amount, balance_after</td><td>只追加不改，审计底账</td></tr>
+<tr><td>reviews</td><td>from_role, to_role, stars, content, visible, appended_content</td><td>双向评价，7 天窗口</td></tr>
+<tr><td>reports</td><td>type(跳单/资料失实/骚扰), evidence(json), result, reward_voucher</td><td>防跳单举报</td></tr>
+<tr><td>im_threads</td><td>order_id(唯一), closed_at(完成后30天)</td><td>会话与订单绑定</td></tr>
+<tr><td>withdraws</td><td>amount, status, audited_at</td><td>T+1 审核</td></tr>
+<tr><td>inviter_rewards</td><td>order_id, commission_snapshot, reward(20%)</td><td>返佣底账</td></tr>
+<tr><td>ads_bids</td><td>target(city/district/tag), price_per_day(¥10–200), date, status</td><td>竞价排名</td></tr>
+</table>
+<h3>关键设计约束</h3>
+<ul>
+<li>金额一律整型分（cents），杜绝浮点</li>
+<li>担保资金流必须走 ledger 复式记账：担保入账 → 冻结 → 完成分账/退款，任何状态变化有底账可查</li>
+<li>佳丽坐标仅存商圈质心，距离计算在库内用质心，不暴露精确位置</li>
+<li>订单状态机用数据库枚举 + 迁移函数封装，禁止跳状态</li>
+</ul>
+
+<h2 id="d2">2. API 清单（REST，MVP）</h2>
+<table>
+<tr><th>分组</th><th>端点</th><th>说明</th></tr>
+<tr><td>认证</td><td>POST /auth/sms, /auth/login</td><td>验证码、登录（18 岁确认入参）</td></tr>
+<tr><td>城市</td><td>GET /regions</td><td>城市/区级树</td></tr>
+<tr><td>片库</td><td>GET /videos, /videos/:id/play</td><td>列表、试看签名播放</td></tr>
+<tr><td>佳丽</td><td>GET /vendors, /vendors/:id</td><td>广场（筛选/排序/距离）、详情</td></tr>
+<tr><td>佳丽端</td><td>PATCH /vendor/profile, /schedule, POST /verify, /bids</td><td>资料/档期/真人验证/竞价</td></tr>
+<tr><td>订单</td><td>POST /orders, /:id/accept, /reject, /complete, /confirm</td><td>状态机流转</td></tr>
+<tr><td>支付</td><td>POST /pay, /pay/callback/easypay, /pay/usdt/poll</td><td>下单支付、回调、链上轮询</td></tr>
+<tr><td>钱包</td><td>GET /wallet, POST /withdraw, GET /ledger</td><td>余额、提现、流水</td></tr>
+<tr><td>IM</td><td>WS /im/:orderId（或三方 webhook）</td><td>订单内会话</td></tr>
+<tr><td>客服</td><td>POST /support/tickets</td><td>工单</td></tr>
+<tr><td>举报</td><td>POST /reports</td><td>防跳单</td></tr>
+<tr><td>评价</td><td>POST /orders/:id/review</td><td>双向评价</td></tr>
+<tr><td>分销</td><td>GET /invite/poster, /invite/rewards</td><td>海报、返佣明细</td></tr>
+<tr><td>承兑</td><td>GET /acceptors/quotes, POST /acceptor/orders</td><td>挂单、吃单</td></tr>
+<tr><td>管理端</td><td>/admin/*</td><td>审核、仲裁、财务、看板、账号注销</td></tr>
+</table>
+
+<h2 id="d3">3. 开发排期</h2>
+<table>
+<tr><th>周次</th><th>内容</th><th>交付物</th></tr>
+<tr><td>W1</td><td>数据库建模 + 认证 + 城市/佳丽 CRUD</td><td>ER 定稿、可注册登录、佳丽可入驻</td></tr>
+<tr><td>W2</td><td>订单状态机 + 钱包/ledger + 支付适配器（易支付先行）</td><td>按次订单全流程跑通</td></tr>
+<tr><td>W3</td><td>USDT/承兑适配器（测试网）+ IM 占位 + 客服入口</td><td>三通道支付可用</td></tr>
+<tr><td>W4</td><td>片库（采集+试看）+ 评价/举报 + 管理后台精简版</td><td>MVP 内测版（M2 起点）</td></tr>
+<tr><td>W5–6</td><td>包养/独占 + 分销 + 真人验证完整流 + 联调压测</td><td>MVP 功能完整</td></tr>
+<tr><td>W7–8</td><td>内测修 bug、佳丽/团队招募工具、上架准备</td><td>M3 公测</td></tr>
+</table>
+
+<h2 id="d4">4. 技术约定</h2>
+<ul>
+<li>单仓库（npm workspaces）：apps/server（NestJS，模块 = users/vendors/orders/payments/wallets/im/admin）</li>
+<li>ORM：TypeORM，迁移脚本管理 schema</li>
+<li>队列：BullMQ（Redis）——支付对账、USDT 确认数轮询、订单超时自动流转</li>
+<li>环境：dev（测试网 USDT + 易支付沙箱）/ prod</li>
+<li>部署：Docker Compose（server + MySQL + Redis + Nginx），后续再上 K8s</li>
+</ul>
+
+<h2 id="d5">5. 风险与依赖项</h2>
+<table>
+<tr><th>依赖</th><th>影响</th><th>状态</th></tr>
+<tr><td>易支付正式商户号</td><td>W2 支付联调</td><td>费率 5% 已谈定，待签约</td></tr>
+<tr><td>USDT 三方收单选型</td><td>W3</td><td>待选（P0 三方，量大后自建热钱包）</td></tr>
+<tr><td>三方 IM SDK 选型</td><td>W3</td><td>候选：环信/融云/腾讯 IM</td></tr>
+<tr><td>片库内容源与存储成本</td><td>W4</td><td>待定采集渠道与 CDN 报价</td></tr>
+<tr><td>短信通道（验证码）</td><td>W1</td><td>待选（模板需报备）</td></tr>
+</table>
+
+</main>
+</div>
+<a class="top" href="#">回到顶部</a>
+</body>
+</html>

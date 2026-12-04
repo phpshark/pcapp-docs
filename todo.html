@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TODO · PCAPP</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-nav"><a href="index.html" class="">企划总览</a><a href="rules.html" class="">规章制度</a><a href="prd.html" class="">PRD</a><a href="devplan.html" class="">开发计划</a><a href="audit.html" class="">审计报告</a><a href="checklist.html" class="">上线前检查清单</a><a href="todo.html" class="on">TODO</a></header>
+<div class="layout">
+<aside>
+<h1>TODO</h1>
+<div class="sub">执行追踪 · 2026-12-04</div>
+<nav>
+<a href="#t1">企划阶段</a>
+<a href="#t2">MVP 开发（P0）</a>
+<a href="#t3">公测前（P1）</a>
+<a href="#t4">运营</a>
+</nav>
+</aside>
+<main>
+
+<h2 id="t1">企划阶段</h2>
+<ul>
+<li class="done">✅ 抽佣比例、包养结算、竞价细则、分销返佣、保证金（2026-12-04 已定）</li>
+<li class="done">✅ 易支付通道费率谈定：5%</li>
+<li class="done">✅ 开发计划 v1.0 完成（ER/API/排期/依赖）</li>
+<li class="done">✅ PRD v1.0 完成（待评审定稿）</li>
+<li class="done">✅ 包养周期与结算规则 / 首发城市（重庆）</li>
+<li class="done">✅ 上线前检查清单 v1.0</li>
+<li>技术选型验证 ✅（uni-app + NestJS monorepo 已跑通，骨架与 4 页 UI 原型完成）</li>
+<li>UI 设计稿定稿（佳丽广场、详情、下单支付、订单会话、客服）</li>
+<li>易支付正式签约（5% 已谈定）</li>
+<li>USDT 三方收单 / IM SDK / 片库源 / 短信通道选型（见检查清单 §十）</li>
+</ul>
+
+<h2 id="t2">MVP 开发（P0）</h2>
+<ul>
+<li>项目骨架搭建（客户端 + 后端 API）</li>
+<li>视频片库（采集入库、分类搜索、试看限制、防录屏水印）</li>
+<li>佳丽入驻审核 + 广场列表/详情（城市+区级筛选、距离显示与排序）</li>
+<li>真人验证流程（随机口令 15 秒视频上传、审核、「已验证真人」标）</li>
+<li>私聊 IM（仅订单内开放，接三方 SDK，会话与订单绑定）</li>
+<li>官方客服咨询入口（下单前统一客服，7×24 人工+机器人）</li>
+<li>订单推送与佳丽/团队接单流程</li>
+<li>按次订单 + 平台担保支付（含交易地点字段：佳丽处/正规酒店名称+门牌号）</li>
+<li>支付通道接入：易支付（5%）、USDT（TRC20/BSC/交易所转出，锁价 15 分钟）</li>
+<li>承兑服务：认证承兑商入驻、代付流程、保证金 ¥50,000 与仲裁规则</li>
+<li>钱包与 ledger 复式记账、T+1 提现审核</li>
+<li>管理后台精简版（审核队列/订单干预/财务对账）</li>
+</ul>
+
+<h2 id="t3">公测前（P1）</h2>
+<ul>
+<li>分销体系（一级，返佣 = 实收佣金 20%）</li>
+<li>情趣自营商城</li>
+<li>包养周期订单（包月预付+周分段）与独占包养（溢价 30%–50%）</li>
+<li>团队（鸡头）后台（接单处理、排班、抽成报表）</li>
+<li>防跳单举报与仲裁流程（阶梯余额券）</li>
+<li>佳丽端竞价排名曝光位（¥10–200/天）</li>
+<li>账号注销入口</li>
+</ul>
+
+<h2 id="t4">运营</h2>
+<ul>
+<li>首批佳丽/团队招募：主攻 3–5 个本地 20+ 资源团队；冷启动抽佣减免（20%→10% 首三月）</li>
+<li>H5 分销落地页与分享海报（短链中转层）</li>
+<li>重庆商圈供给布局（解放碑/观音桥/九街优先）</li>
+<li>客服 3 人轮班招聘 + 三类 SOP 决策树编写</li>
+<li>法律文本改写（用户协议/隐私政策/入驻协议/团队协议/承兑协议）</li>
+<li>冷启动预算执行（¥15–25 万 / 3 个月）</li>
+<li>单城目标验收：佳丽 200+、日均订单 50+ 后复制下一城</li>
+</ul>
+
+</main>
+</div>
+<a class="top" href="#">回到顶部</a>
+</body>
+</html>
